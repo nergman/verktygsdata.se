@@ -1,104 +1,89 @@
 {{define "millspeed"}}
 
-    <h1>Fräshastighets- kalkylatorn</h1>
+    <div class="calculator">
+        <div class="millspeed-calculator">
 
-    <div class="milling-calculator">
-        <div class="milling-calculator__inputs">
-            <div class="input-group tool-select-group">
-                <div class="tool-select-labels">
-                    <label for="toolSelect">Verktyg</label>
-                    <label for="maxRpm">Max RPM</label>
-                </div>
-                <div class="tool-select-row">
-                    <div class="tool-select-with-clear">
-                        <select id="toolSelect" onchange="handleToolSelection()">
-                            <option value="">Välj verktyg...</option>
-                            <option value="save">Spara verktyg...</option>
-                        </select>
-                    </div>
-                    <div class="max-rpm-with-clear">
-                        <input type="number" id="maxRpm" step="1" min="1" value="1400" placeholder="Max varvtal" oninput="handleMaxRpmChange()">
-                        <button class="clear-button" onclick="clearInputs()" title="Rensa">×</button>
-                    </div>
-                </div>
+            <div class="tool-select">
+                <label for="toolSelect">Verktyg</label>
+                <select id="toolSelect" onchange="handleToolSelection()">
+                    <option value="">Välj verktyg...</option>
+                    <option value="save">Spara verktyg...</option>
+                </select>
             </div>
 
-            <div class="input-group tool-diameter-group">
+            <div class="max-rpm">
+                <label for="maxRpm">Max RPM</label>
+                <input type="number" id="maxRpm" step="1" min="1" value="1400" placeholder="Max varvtal" oninput="handleMaxRpmChange()">
+                <button class="btn _secondary _square" onclick="clearInputs()" title="Rensa">×</button>
+            </div>
+
+            <div class="diameter-input">
                 <label for="toolDiameter">Diameter</label>
                 <input type="number" id="toolDiameter" step="any" placeholder="Ange verktygsdiameter" oninput="calculateInRealTime()">
             </div>
 
-            <div class="input-group number-of-teeth-group">
+            <div class="teeth-input">
                 <label for="numberOfTeeth">Antal skär</label>
                 <input type="number" id="numberOfTeeth" step="1" min="1" placeholder="Ange antal skär" oninput="calculateInRealTime()">
             </div>
 
-            <div class="input-group speed-group">
-                <div class="input-header">
-                    <label>Spindel</label>
+            <div class="spindel speed-controls">
+                <label>Spindel</label>
+                <div class="radio-switch-double">
+                    <input type="radio" id="speedModeCutting" name="speedMode" value="cutting" checked onchange="handleSpeedModeChange()">
+                    <label for="speedModeCutting">m/min</label>
+                    <input type="radio" id="speedModeRpm" name="speedMode" value="rpm" onchange="handleSpeedModeChange()">
+                    <label for="speedModeRpm">RPM</label>
                 </div>
-                <div class="input-content">
-                    <div class="toggle-switch">
-                        <input type="radio" id="speedModeCutting" name="speedMode" value="cutting" checked onchange="handleSpeedModeChange()">
-                        <label for="speedModeCutting">m/min</label>
-                        <input type="radio" id="speedModeRpm" name="speedMode" value="rpm" onchange="handleSpeedModeChange()">
-                        <label for="speedModeRpm">RPM</label>
+                <input type="number" id="speedInput" step="any" placeholder="Ange skärhastighet" oninput="calculateInRealTime()">
+                <div id="speedResult" class="result-display"></div>
+            </div>
+
+            <div class="feed speed-controls">
+                <label>Matning</label>
+                <div class="radio-switch-double">
+                    <input type="radio" id="feedModePerTooth" name="feedMode" value="perTooth" checked onchange="handleFeedModeChange()">
+                    <label for="feedModePerTooth">mm/skär</label>
+                    <input type="radio" id="feedModePerMinute" name="feedMode" value="perMinute" onchange="handleFeedModeChange()">
+                    <label for="feedModePerMinute">mm/min</label>
+                </div>
+                <input type="number" id="feedInput" step="any" placeholder="Ange matning per skär" oninput="calculateInRealTime()">
+                <div id="feedResult" class="result-display"></div>
+            </div>
+
+            <div class="material-guide">
+                <h3>Materialguide (Skärhastighet m/min)</h3>
+                <div class="material-grid">
+                    <div class="material-item">
+                        <strong>Mjukt stål</strong>
+                        <span>200-300</span>
                     </div>
-                    <div class="input-with-result">
-                        <input type="number" id="speedInput" step="any" placeholder="Ange skärhastighet" oninput="calculateInRealTime()">
-                        <div id="speedResult" class="result-display"></div>
+                    <div class="material-item">
+                        <strong>Hårt stål</strong>
+                        <span>100-200</span>
+                    </div>
+                    <div class="material-item">
+                        <strong>Rostfritt stål</strong>
+                        <span>80-150</span>
+                    </div>
+                    <div class="material-item">
+                        <strong>Aluminium</strong>
+                        <span>400-800</span>
+                    </div>
+                    <div class="material-item">
+                        <strong>Mässing</strong>
+                        <span>200-400</span>
+                    </div>
+                    <div class="material-item">
+                        <strong>Gjutjärn</strong>
+                        <span>150-250</span>
                     </div>
                 </div>
             </div>
 
-            <div class="input-group feed-group">
-                <div class="input-header">
-                    <label>Matning</label>
-                </div>
-                <div class="input-content">
-                    <div class="toggle-switch">
-                        <input type="radio" id="feedModePerTooth" name="feedMode" value="perTooth" checked onchange="handleFeedModeChange()">
-                        <label for="feedModePerTooth">mm/skär</label>
-                        <input type="radio" id="feedModePerMinute" name="feedMode" value="perMinute" onchange="handleFeedModeChange()">
-                        <label for="feedModePerMinute">mm/min</label>
-                    </div>
-                    <div class="input-with-result">
-                        <input type="number" id="feedInput" step="any" placeholder="Ange matning per skär" oninput="calculateInRealTime()">
-                        <div id="feedResult" class="result-display"></div>
-                    </div>
-                </div>
-            </div>
         </div>
 
-        <div class="milling-calculator__material-guide">
-            <h3>Materialguide (Skärhastighet m/min)</h3>
-            <div class="material-grid">
-                <div class="material-item">
-                    <strong>Mjukt stål</strong>
-                    <span>200-300</span>
-                </div>
-                <div class="material-item">
-                    <strong>Hårt stål</strong>
-                    <span>100-200</span>
-                </div>
-                <div class="material-item">
-                    <strong>Rostfritt stål</strong>
-                    <span>80-150</span>
-                </div>
-                <div class="material-item">
-                    <strong>Aluminium</strong>
-                    <span>400-800</span>
-                </div>
-                <div class="material-item">
-                    <strong>Mässing</strong>
-                    <span>200-400</span>
-                </div>
-                <div class="material-item">
-                    <strong>Gjutjärn</strong>
-                    <span>150-250</span>
-                </div>
-            </div>
-        </div>
+        
     </div>
 
     <script>

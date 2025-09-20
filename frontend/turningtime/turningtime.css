@@ -1,4 +1,3 @@
-
 :root {
     --primary-color: #ff9500;
     --primary-color-hover: #e68400;
@@ -434,39 +433,202 @@
     color: var(--text-color);
 }
 
-@media (max-width: 768px) {
-    .turning-time {
-        gap: var(--spacing-lg);
-        max-width: none;
-        margin: var(--spacing-md);
-        padding: var(--spacing-lg);
+/* Layout: Turning Time Calculator Grid */
+.turningtime-calculator-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--spacing-lg);
+    grid-template-areas:
+        "coordinate-input coordinate-input coordinate-input coordinate-input"
+        "canvas canvas canvas canvas"
+        "outer-diameter length inner-diameter max-rpm"
+        "rough-switch rough-feed rough-depth rough-speed"
+        "fine-switch fine-feed fine-depth fine-speed"
+        "result result result result"
+        "calculate-button calculate-button calculate-button calculate-button";
+}
+
+/* Component: Coordinate Input Controls */
+.coordinate-input-controls {
+    grid-area: coordinate-input;
+    display: grid;
+    grid-template-columns: 1fr 1fr auto auto auto;
+    gap: var(--spacing-md);
+    align-items: end;
+
+    .input-group {
+        margin-bottom: 0;
+    }
+}
+
+/* Component: Canvas Container */
+.canvas-container {
+    grid-area: canvas;
+}
+
+/* Component: Turning Time Canvas */
+.turning-time-canvas {
+    border: 1px solid var(--border-color);
+    background-color: var(--background-dark);
+    width: 100%;
+    height: var(--canvas-height);
+    border-radius: var(--border-radius);
+}
+
+/* Component: Basic Parameter Inputs */
+.basic-parameter-input {
+    &.outer-diameter-input {
+        grid-area: outer-diameter;
     }
 
-    .turning-time__parameters-and-cutting-controls {
+    &.length-input {
+        grid-area: length;
+    }
+
+    &.inner-diameter-input {
+        grid-area: inner-diameter;
+    }
+
+    &.max-rpm-input {
+        grid-area: max-rpm;
+    }
+}
+
+/* Component: Cutting Controls */
+.rough-cut-controls {
+    display: contents;
+
+    .cutting-switch-container {
+        grid-area: rough-switch;
+        align-self: center;
+    }
+
+    .input-group:nth-child(2) { grid-area: rough-feed; }
+    .input-group:nth-child(3) { grid-area: rough-depth; }
+    .input-group:nth-child(4) { grid-area: rough-speed; }
+}
+
+.fine-cut-controls {
+    display: contents;
+
+    .cutting-switch-container {
+        grid-area: fine-switch;
+        align-self: center;
+    }
+
+    .input-group:nth-child(2) { grid-area: fine-feed; }
+    .input-group:nth-child(3) { grid-area: fine-depth; }
+    .input-group:nth-child(4) { grid-area: fine-speed; }
+}
+
+/* Component: Results Container */
+.calculation-results {
+    grid-area: result;
+}
+
+/* Component: Calculate Button Container */
+.calculate-button-container {
+    grid-area: calculate-button;
+}
+
+/* Component: Results Summary */
+.results-summary {
+    margin-top: var(--spacing-md);
+    padding: var(--spacing-md);
+    background-color: rgba(255, 255, 255, 0.05);
+    border-radius: var(--border-radius);
+    display: flex;
+    justify-content: space-between;
+    font-weight: bold;
+
+    .summary-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        color: var(--text-color);
+        font-size: var(--font-size-md);
+
+        .summary-label {
+            font-size: var(--font-size-sm);
+            margin-bottom: var(--spacing-xs);
+            opacity: 0.8;
+        }
+
+        .summary-value {
+            font-size: var(--font-size-lg);
+        }
+
+        &.summary-rough .summary-value {
+            color: var(--rough-cut-color);
+        }
+
+        &.summary-fine .summary-value {
+            color: var(--fine-cut-color);
+        }
+
+        &.summary-total .summary-value {
+            color: var(--primary-color);
+        }
+    }
+}
+
+/* Layout: Results Table Columns */
+.results-table {
+    .column-length { width: 20%; text-align: left; }
+    .column-diameter { width: 20%; text-align: left; }
+    .column-rotations-per-minute { width: 20%; text-align: left; }
+    .column-seconds { width: 20%; font-weight: bold; text-align: right; }
+    .column-minutes { width: 20%; font-weight: bold; text-align: right; }
+
+    .time-rough-cut { color: var(--rough-cut-color); }
+    .time-fine-cut { color: var(--fine-cut-color); }
+}
+
+@media (max-width: 768px) {
+    .turningtime-calculator-grid {
         grid-template-columns: repeat(2, 1fr);
         grid-template-areas:
-            "parameter-outer-diameter parameter-length"
-            "parameter-inner-diameter parameter-maximum-rotations-per-minute"
+            "coordinate-input coordinate-input"
+            "canvas canvas"
+            "outer-diameter length"
+            "inner-diameter max-rpm"
             "rough-switch rough-switch"
-            "rough-feed-rate rough-cut-depth"
-            "rough-cutting-speed rough-cutting-speed"
+            "rough-feed rough-depth"
+            "rough-speed rough-speed"
             "fine-switch fine-switch"
-            "fine-feed-rate fine-cut-depth"
-            "fine-cutting-speed fine-cutting-speed";
+            "fine-feed fine-depth"
+            "fine-speed fine-speed"
+            "result result"
+            "calculate-button calculate-button";
     }
 
-    .turning-time__preview canvas {
+    .coordinate-input-controls {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: auto auto auto;
+        grid-template-areas:
+            "diameter length"
+            "undo clear"
+            "add add";
+    }
+
+    .coordinate-input-controls .input-group:nth-child(1) { grid-area: diameter; }
+    .coordinate-input-controls .input-group:nth-child(2) { grid-area: length; }
+    .coordinate-input-controls .btn:nth-child(3) { grid-area: undo; }
+    .coordinate-input-controls .btn:nth-child(4) { grid-area: clear; }
+    .coordinate-input-controls .btn:nth-child(5) { grid-area: add; }
+
+    .turning-time-canvas {
         height: var(--canvas-height-mobile);
     }
 
-    .turning-time__results-table {
+    .results-table {
         th, td {
             padding: var(--spacing-sm);
             font-size: var(--font-size-sm);
         }
     }
 
-    .turning-time__results-summary {
+    .results-summary {
         flex-direction: column;
         gap: var(--spacing-sm);
 
@@ -478,39 +640,38 @@
 }
 
 @media (max-width: 480px) {
-    .turning-time {
-        margin: var(--spacing-sm);
-        padding: var(--spacing-md);
-        gap: var(--spacing-md);
-    }
-
-    .turning-time__parameters-and-cutting-controls {
+    .turningtime-calculator-grid {
         grid-template-columns: 1fr;
         grid-template-areas:
-            "parameter-outer-diameter"
-            "parameter-length"
-            "parameter-inner-diameter"
-            "parameter-maximum-rotations-per-minute"
+            "coordinate-input"
+            "canvas"
+            "outer-diameter"
+            "length"
+            "inner-diameter"
+            "max-rpm"
             "rough-switch"
-            "rough-feed-rate"
-            "rough-cut-depth"
-            "rough-cutting-speed"
+            "rough-feed"
+            "rough-depth"
+            "rough-speed"
             "fine-switch"
-            "fine-feed-rate"
-            "fine-cut-depth"
-            "fine-cutting-speed";
+            "fine-feed"
+            "fine-depth"
+            "fine-speed"
+            "result"
+            "calculate-button";
     }
 
-    .turning-time input[type="number"], .turning-time input[type="text"] {
-        font-size: var(--font-size-lg);
-        padding: var(--spacing-md);
+    .coordinate-input-controls {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+            "diameter"
+            "length"
+            "undo"
+            "clear"
+            "add";
     }
 
-    .switch-group-label {
-        font-size: var(--font-size-lg);
-    }
-
-    .turning-time__results-table {
+    .results-table {
         .column-length,
         .column-diameter,
         .column-rotations-per-minute,

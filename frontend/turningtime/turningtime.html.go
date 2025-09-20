@@ -1,54 +1,46 @@
 {{ define "turningtime" }}
 
-<h1>Svarvtidskalkylator</h1>
-
-<div class="turning-time">
-    <div class="turning-time__coordinate-controls">
-        <div class="coordinate-input-row">
-            <div class="input-group">
-                <label for="coordinateDiameter">Diameter</label>
-                <input type="text" id="coordinateDiameter" placeholder="Ange diameter">
-            </div>
-
-            <div class="input-group">
-                <label for="coordinateLength">Längd</label>
-                <input type="text" id="coordinateLength" value="0" placeholder="Ange längd">
-            </div>
-
-            <button class="coordinate-input-row__undo-button" onclick="undoLastCoordinate()">↶</button>
-            <button class="coordinate-input-row__clear-button" onclick="clearCoordinatePath()">×</button>
-            <button class="coordinate-input-row__add-button" onclick="addCoordinate()">+</button>
-        </div>
-    </div>
-
-    <div class="turning-time__preview">
-        <canvas id="pathPreview" width="600" height="120"></canvas>
-    </div>
-
-    <div class="turning-time__parameters-and-cutting-controls">
-        <div class="turning-time__main-parameters-row">
-            <div class="input-group">
-                <label for="outerDiameter">Ytterdia</label>
-                <input type="number" id="outerDiameter" step="any" value="230" placeholder="Ange ytterdiameter">
-            </div>
-
-            <div class="input-group">
-                <label for="length">Längd</label>
-                <input type="number" id="length" step="any" value="2000" placeholder="Ange längd">
-            </div>
-
-            <div class="input-group">
-                <label for="innerDiameter">Innerdia</label>
-                <input type="number" id="innerDiameter" step="any" placeholder="Ange innerdiameter (valfritt)">
-            </div>
-
-            <div class="input-group">
-                <label for="maximumRotationsPerMinute">RPM MAX</label>
-                <input type="number" id="maximumRotationsPerMinute" step="any" value="1000" placeholder="Ange max RPM">
-            </div>
+<div class="calculator">
+    <div class="coordinate-input-row">
+        <div class="input-group">
+            <label for="coordinateDiameter">Diameter</label>
+            <input type="text" id="coordinateDiameter" placeholder="Ange diameter">
         </div>
 
-        <div class="turning-time__rough-cut-controls cutting-controls-row">
+        <div class="input-group">
+            <label for="coordinateLength">Längd</label>
+            <input type="text" id="coordinateLength" value="0" placeholder="Ange längd">
+        </div>
+
+        <button class="btn _secondary _square" onclick="undoLastCoordinate()">↶</button>
+        <button class="btn _secondary _square" onclick="clearCoordinatePath()">×</button>
+        <button class="btn _primary _square" onclick="addCoordinate()">+</button>
+    </div>
+
+    <canvas id="pathPreview" class="turning-time-canvas"></canvas>
+
+    <div class="turning-time-parameters-grid">
+        <div class="input-group">
+            <label for="outerDiameter">Ytterdia</label>
+            <input type="number" id="outerDiameter" step="any" value="230" placeholder="Ange ytterdiameter">
+        </div>
+
+        <div class="input-group">
+            <label for="length">Längd</label>
+            <input type="number" id="length" step="any" value="2000" placeholder="Ange längd">
+        </div>
+
+        <div class="input-group">
+            <label for="innerDiameter">Innerdia</label>
+            <input type="number" id="innerDiameter" step="any" placeholder="Ange innerdiameter (valfritt)">
+        </div>
+
+        <div class="input-group">
+            <label for="maximumRotationsPerMinute">RPM MAX</label>
+            <input type="number" id="maximumRotationsPerMinute" step="any" value="1000" placeholder="Ange max RPM">
+        </div>
+
+        <div class="rough-cut-controls">
             <div class="switch-container">
                 <div class="switch-group">
                     <div class="switch-group-label">Grov</div>
@@ -59,23 +51,23 @@
                 </div>
             </div>
 
-            <div class="input-group" id="roughFeedRateGroup">
+            <div class="input-group">
                 <label for="feedRate">Matning</label>
                 <input type="number" id="feedRate" step="any" value="0.3" placeholder="Ange matningshastighet">
             </div>
 
-            <div class="input-group" id="roughCutDepthGroup">
+            <div class="input-group">
                 <label for="cutDepth">Skärdjup</label>
                 <input type="number" id="cutDepth" step="any" value="3" placeholder="Ange skärdjup">
             </div>
 
-            <div class="input-group" id="roughCuttingSpeedGroup">
+            <div class="input-group">
                 <label for="cuttingSpeed">Vc</label>
                 <input type="number" id="cuttingSpeed" step="any" value="220" placeholder="Ange skärhastighet">
             </div>
         </div>
 
-        <div class="turning-time__fine-cut-controls cutting-controls-row">
+        <div class="fine-cut-controls">
             <div class="switch-container">
                 <div class="switch-group">
                     <div class="switch-group-label">Fin</div>
@@ -86,30 +78,26 @@
                 </div>
             </div>
 
-            <div class="input-group" id="fineFeedRateGroup">
+            <div class="input-group">
                 <label for="fineFeedRate">Matning</label>
                 <input type="number" id="fineFeedRate" step="any" value="0.18" placeholder="Ange matningshastighet">
             </div>
 
-            <div class="input-group" id="fineCutDepthGroup">
+            <div class="input-group">
                 <label for="fineCutDepth">Skärdjup</label>
                 <input type="number" id="fineCutDepth" step="any" value="1.0" placeholder="Ange skärdjup">
             </div>
 
-            <div class="input-group" id="fineCuttingSpeedGroup">
+            <div class="input-group">
                 <label for="fineCuttingSpeed">Vc</label>
                 <input type="number" id="fineCuttingSpeed" step="any" value="280" placeholder="Ange skärhastighet">
             </div>
         </div>
     </div>
 
-    <div class="turning-time__results">
-        <div id="result" class="result">Ange värden och klicka Beräkna</div>
-    </div>
+    <div class="result" id="result">Ange värden och klicka Beräkna</div>
 
-    <div class="turning-time__calculate-button">
-        <button class="turning-time__calculate-button-element" onclick="performTurningTimeCalculation()">Beräkna</button>
-    </div>
+    <button class="btn _primary _full-width" onclick="performTurningTimeCalculation()">Beräkna</button>
 </div>
 
 <script>

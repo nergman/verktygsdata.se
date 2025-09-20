@@ -1,76 +1,74 @@
 {{ define "rodcalc" }}
-    <h1>Stångkalkylator</h1>
+    <div class="calculator rodcalc">
 
-    <div class="calculator">
-        <div class="inputGroup">
-            <label for="outerDiameter">Ytterdiameter</label>
-            <input type="number" id="outerDiameter" step="any" placeholder="Ange ytterdiameter">
-        </div>
 
-        <div class="inputGroup">
-            <label for="length">Längd</label>
-            <input type="number" id="length" step="any" placeholder="Ange längd">
-        </div>
+        <div class="row dimensions">
+            <div class="outer-diameter">
+                <label for="outerDiameter">Ytterdia *</label>
+                <input type="number" id="outerDiameter" step="any" placeholder="Ange ytterdiameter">
+            </div>
 
-        <div class="inputGroup">
-            <label for="innerDiameter">Innerdiameter <span class="optional">(valfritt)</span></label>
-            <input type="number" id="innerDiameter" step="any" placeholder="Ange innerdiameter (valfritt)">
-        </div>
+            <div class="length">
+                <label for="length">Längd *</label>
+                <input type="number" id="length" step="any" placeholder="Ange längd">
+            </div>
 
-        <div class="inputGroup">
-            <label for="quantity">Antal</label>
-            <input type="number" id="quantity" step="1" placeholder="Ange antal" min="1">
-        </div>
-
-        <div class="inputGroup">
-            <label for="tipWidth">Skärbredd</label>
-            <input type="number" id="tipWidth" step="any" value="3" placeholder="Ange spetsbredd">
-        </div>
-
-        <div class="inputGroup">
-            <label for="maxCutDepth">Max skärdjup</label>
-            <input type="number" id="maxCutDepth" step="any" value="25" placeholder="Ange max skärdjup">
-        </div>
-
-        <div class="inputGroup">
-            <label for="extraLength">Överlängd vid kuts</label>
-            <input type="number" id="extraLength" step="any" value="15" placeholder="Ange överlängd vid kuts">
-        </div>
-
-        <div class="inputGroup">
-            <label for="maxRodLength">Max stånglängd</label>
-            <input type="number" id="maxRodLength" step="any" value="800" placeholder="Ange max stånglängd">
-        </div>
-
-        <div class="inputGroup">
-            <div class="switch-container">
-                <div class="switch-group">
-                    <div class="switch-group-label">Ställbit</div>
-                    <label class="switch">
-                        <input type="checkbox" id="testPiece" checked>
-                        <span class="slider"></span>
-                    </label>
-                </div>
-                
-                <div class="switch-group">
-                    <div class="switch-group-label">Samma längd</div>
-                    <label class="switch">
-                        <input type="checkbox" id="sameLength">
-                        <span class="slider"></span>
-                    </label>
-                </div>
+            <div class="quantity">
+                <label for="quantity">Antal *</label>
+                <input type="number" id="quantity" step="1" placeholder="Ange antal" min="1">
             </div>
         </div>
 
-        <button class="calculateButton" onclick="performRodCalculation()">Beräkna</button>
         
+        <div class="row cut-options">
+            <div class="inner-diameter">
+                <label for="innerDiameter">Innerdia</label>
+                <input type="number" id="innerDiameter" step="any" placeholder="(valfritt)">
+            </div>
+
+            <div class="tip-width">
+                <label for="tipWidth">Skärbredd</label>
+                <input type="number" id="tipWidth" step="any" value="3" placeholder="Ange spetsbredd">
+            </div>
+
+            <div class="cut-depth">
+                <label for="maxCutDepth">Max skärdjup</label>
+                <input type="number" id="maxCutDepth" step="any" value="25" placeholder="Ange max skärdjup">
+            </div>
+        </div>
+
+
+        <div class="extra-options input-switch">
+
+
+                <label for="extraLength">Överlängd</label>
+                <input type="number" id="extraLength" step="any" value="15" placeholder="Ange överlängd vid kuts">
+
+
+            <div class="test-piece check-switch">
+                <input type="checkbox" id="testPiece" checked>
+                <label for="testPiece" class="switch">Ställbit</label>
+            </div>
+
+            
+        </div>
+
+        <div class="rod-options input-switch">
+
+
+            <label for="maxRodLength">Max stånglängd</label>
+            <input type="number" id="maxRodLength" step="any" value="800" placeholder="Ange max stånglängd">
+
+            <div class="check-switch same-length">
+                <input type="checkbox" id="sameLength">
+                <label for="sameLength" class="switch">Samma längd</label>
+            </div>
+        </div>
+
+        <button class="calculate btn _primary _full-width" onclick="performRodCalculation()">Beräkna</button>
+        <button class="clear btn _secondary _full-width" onclick="clearCalculatorInputs()">Rensa alla</button>
+
         <div class="result" id="result">Ange värden och klicka Beräkna</div>
-        
-        <div class="result" id="resultTwo" style="margin-top: 10px; display: none;">Resultat 2</div>
-        
-        <div class="result" id="resultThree" style="margin-top: 10px; display: none;">Resultat 3</div>
-        
-        <button class="clearButton" onclick="clearCalculatorInputs()">Rensa alla</button>
     </div>
 
     <script>

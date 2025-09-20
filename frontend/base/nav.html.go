@@ -1,7 +1,7 @@
 {{define "nav"}}
-    <a href="/">home</a>
-    <a href="/posts">posts</a>
-    <a href="/links">links</a>
+    <a href="/millspeed">millspeed</a>
+    <a href="/turningtime">turntime</a>
+    <a href="/rodcalc">rodcalc</a>
 {{end}}
 
 {{define "logoutForm"}}

@@ -5,14 +5,16 @@ import (
     "html/template"
     "io/fs"
     "net/http"
+    "log"
     "os"
     "path/filepath"
     "strings"
 )
 
 type PageData struct {
-    Title string
-    Yield template.HTML
+    Title           string
+    Yield           template.HTML
+    DevelopmentMode bool
 }
 
 type ViewRenderer struct {
@@ -251,8 +253,9 @@ func (viewRenderer *ViewRenderer) RenderPageWithTemplate(responseWriter http.Res
     }
 
     pageData := PageData{
-        Title: title,
-        Yield: template.HTML(contentBuffer.String()),
+        Title:           title,
+        Yield:           template.HTML(contentBuffer.String()),
+        DevelopmentMode: viewRenderer.developmentMode,
     }
 
     mainTemplate := viewRenderer.templates.Lookup("main")
@@ -261,14 +264,15 @@ func (viewRenderer *ViewRenderer) RenderPageWithTemplate(responseWriter http.Res
         return
     }
 
+    responseWriter.Header().Set("Content-Type", "text/html; charset=utf-8")
     if err := mainTemplate.Execute(responseWriter, pageData); err != nil {
-        http.Error(responseWriter, "Error rendering page", http.StatusInternalServerError)
+        log.Printf("Error rendering main template: %v", err)
         return
     }
 }
 
 func (viewRenderer *ViewRenderer) ServeCSS(responseWriter http.ResponseWriter, request *http.Request) {
-    responseWriter.Header().Set("Content-Type", "text/css")
+    responseWriter.Header().Set("Content-Type", "text/css; charset=utf-8")
     responseWriter.Write([]byte(viewRenderer.concatenatedCSS))
 }
 
@@ -277,10 +281,18 @@ func (viewRenderer *ViewRenderer) ServeSourceMap(responseWriter http.ResponseWri
         http.NotFound(responseWriter, request)
         return
     }
-    responseWriter.Header().Set("Content-Type", "application/json")
+    responseWriter.Header().Set("Content-Type", "application/json; charset=utf-8")
     responseWriter.Write([]byte(viewRenderer.cssSourceMap))
 }
 
 func (viewRenderer *ViewRenderer) GetValidSubsections() []string {
     return viewRenderer.validSubsections
+}
+
+func (viewRenderer *ViewRenderer) ReloadTemplates() {
+    viewRenderer.loadTemplates()
+}
+
+func (viewRenderer *ViewRenderer) ReloadConcatenatedCSS() {
+    viewRenderer.generateConcatenatedCSS()
 }

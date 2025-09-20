@@ -1,0 +1,92 @@
+/* Layout: Rod Calculator Grid */
+.rodcalc {
+    display: grid;
+    gap: var(--spacing-md);
+    grid:
+        "dimensions dimensions"
+        "cut-options cut-options"
+        "extra-options rod-options" / 1fr 1fr;
+
+    label {
+
+    }
+
+    .row {
+        display: flex;
+        flex-direction: row;
+        gap: var(--spacing-md);
+    }
+
+    .input-switch {
+        display: grid;
+        gap: var(--spacing-sm);
+        grid:
+            "label label"
+            "input switch" / 1fr auto;
+
+        > label { grid-area: label; }
+    }
+
+    .dimensions {grid-area: dimensions;}
+    .cut-options {grid-area: cut-options;}
+    .rod-options {grid-area: rod-options;}
+    .extra-options {grid-area: extra-options;}
+    /*.length {grid-area: length;}*/
+    /*.quantity {grid-area: quantity;}*/
+    /*.tip-width {grid-area: tip-width;}*/
+    /*.cut-depth {grid-area: cut-depth;}*/
+    /*.extra-length {grid-area: extra-length;}*/
+    /*.rod-length {grid-area: rod-length;}*/
+    /*.test-piece {grid-area: test-piece;}*/
+    /*.same-length {grid-area: same-length;}*/
+    /*.calculate {grid-area: calculate;}*/
+    /*.clear {grid-area: clear;}*/
+    /*.result {grid-area: result;}*/
+
+    .check-switch { 
+        height: var(--input-height);
+        width:  var(--input-height);
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+
+        background-color: var(--background-dark);
+        
+        label {
+            width: 100%;
+            padding: 0;
+            background-color: transparent;
+            color: var(--text-color);
+            font-size: var(--font-size-sm);
+            font-weight: normal;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            margin: 0;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            flex: 1;
+            font-weight: bold;
+
+            &:hover {
+                background-color: rgba(255, 149, 0, 0.1);
+            }
+        }
+
+        input[type="checkbox"] {
+            display: none;
+
+            &:checked + label {
+                background-color: var(--primary-color);
+                color: var(--background-color);
+            }
+        }
+    }
+
+
+
+}
