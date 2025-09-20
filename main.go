@@ -79,6 +79,13 @@ func (wrapper *responseWriterWrapper) WriteHeader(statusCode int) {
     wrapper.ResponseWriter.WriteHeader(statusCode)
 }
 
+// Flush implements the http.Flusher interface.
+func (wrapper *responseWriterWrapper) Flush() {
+    if flusher, ok := wrapper.ResponseWriter.(http.Flusher); ok {
+        flusher.Flush()
+    }
+}
+
 func setupRoutes(developmentMode bool) {
     http.HandleFunc("/", homeHandler)
     http.HandleFunc("/static/style.css", pageRenderer.ServeCSS)

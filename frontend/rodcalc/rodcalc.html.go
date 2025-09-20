@@ -65,10 +65,13 @@
             </div>
         </div>
 
-        <button class="calculate btn _primary _full-width" onclick="performRodCalculation()">Beräkna</button>
-        <button class="clear btn _secondary _full-width" onclick="clearCalculatorInputs()">Rensa alla</button>
-
-        <div class="result" id="result">Ange värden och klicka Beräkna</div>
+        <div class="calculate">
+            <div class="result" id="result">Ange värden och klicka Beräkna</div>
+            <div class="button-group row">
+                <button class="btn _secondary _full-width" onclick="clearCalculatorInputs()">Rensa alla</button>
+                <button class="btn _primary _full-width" onclick="performRodCalculation()">Beräkna</button>
+            </div>
+        </div>
     </div>
 
     <script>

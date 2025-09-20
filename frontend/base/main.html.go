@@ -7,22 +7,22 @@
   🙀
   </text></svg>'>
   <link href="/static/style.css" rel="stylesheet">
-  {{ if .DevelopmentMode }}
-  <script>
-    const eventSource = new EventSource('/live-reload');
-    eventSource.onmessage = function(event) {
-      if (event.data === 'reload') {
-        window.location.reload();
-      }
-    };
-  </script>
-  {{ end }}
 </head>
 
 <body hx-boost="true">
   <nav>{{ template "nav" . }}</nav>
   <main>{{ .Yield }}</main>
   <footer>{{ template "foot" . }}</footer>
+  {{ if .DevelopmentMode }}
+  <script>
+    const eventSource = new EventSource("/live-reload");
+    eventSource.onmessage = function(event) {
+      if (event.data === "reload") {
+        window.location.reload();
+      }
+    };
+  </script>
+  {{ end }}
 </body>
 
 {{ end }}

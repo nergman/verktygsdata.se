@@ -11,165 +11,127 @@ import (
     "time"
 )
 
-type FileChangeNotifier struct {
-    clients              map[chan string]bool
-    clientsMutex        sync.RWMutex
-    frontendDirectory   string
-    isActive            bool
-    fileModificationTimes map[string]time.Time
-    modificationTimesMutex sync.RWMutex
-}
-
 type ViewRendererReloader interface {
     ReloadTemplates()
     ReloadConcatenatedCSS()
 }
 
+type FileChangeNotifier struct {
+    clients       map[chan string]bool
+    mu            sync.Mutex
+    frontendDir   string
+    stopPolling   chan bool
+    fileModTimes  map[string]time.Time
+    reloadPending chan bool
+}
+
 func NewFileChangeNotifier(frontendDirectory string) *FileChangeNotifier {
     return &FileChangeNotifier{
-        clients:              make(map[chan string]bool),
-        frontendDirectory:   frontendDirectory,
-        isActive:            false,
-        fileModificationTimes: make(map[string]time.Time),
+        clients:       make(map[chan string]bool),
+        frontendDir:   frontendDirectory,
+        stopPolling:   make(chan bool),
+        fileModTimes:  make(map[string]time.Time),
+        reloadPending: make(chan bool, 1), // Buffered channel to prevent blocking
     }
 }
 
 func (notifier *FileChangeNotifier) StartWatching(viewRenderer ViewRendererReloader) {
-    if notifier.isActive {
-        return
-    }
-    
-    notifier.isActive = true
-    notifier.scanInitialModificationTimes()
-    
-    go notifier.watchForFileChanges(viewRenderer)
-}
+    // Initial scan to populate modification times
+    notifier.scanFiles()
 
-func (notifier *FileChangeNotifier) scanInitialModificationTimes() {
-    err := filepath.WalkDir(notifier.frontendDirectory, func(filePath string, directoryEntry os.DirEntry, err error) error {
-        if err != nil {
-            return err
-        }
-        
-        if !directoryEntry.IsDir() && notifier.shouldWatchFile(filePath) {
-            if fileInfo, statErr := directoryEntry.Info(); statErr == nil {
-                notifier.modificationTimesMutex.Lock()
-                notifier.fileModificationTimes[filePath] = fileInfo.ModTime()
-                notifier.modificationTimesMutex.Unlock()
-            }
-        }
-        return nil
-    })
-    
-    if err != nil {
-        log.Printf("Error scanning initial modification times: %v", err)
-    }
-}
+    // Start polling goroutine
+    go func() {
+        ticker := time.NewTicker(500 * time.Millisecond)
+        defer ticker.Stop()
 
-func (notifier *FileChangeNotifier) shouldWatchFile(filePath string) bool {
-    return strings.HasSuffix(filePath, ".html.go") || strings.HasSuffix(filePath, ".css")
-}
-
-func (notifier *FileChangeNotifier) watchForFileChanges(viewRenderer ViewRendererReloader) {
-    ticker := time.NewTicker(500 * time.Millisecond)
-    defer ticker.Stop()
-    
-    for range ticker.C {
-        if !notifier.isActive {
-            break
-        }
-        
-        notifier.checkForModifiedFiles(viewRenderer)
-    }
-}
-
-func (notifier *FileChangeNotifier) checkForModifiedFiles(viewRenderer ViewRendererReloader) {
-    var changedFiles []string
-    
-    err := filepath.WalkDir(notifier.frontendDirectory, func(filePath string, directoryEntry os.DirEntry, err error) error {
-        if err != nil {
-            return err
-        }
-        
-        if !directoryEntry.IsDir() && notifier.shouldWatchFile(filePath) {
-            if fileInfo, statErr := directoryEntry.Info(); statErr == nil {
-                currentModificationTime := fileInfo.ModTime()
-                
-                notifier.modificationTimesMutex.RLock()
-                previousModificationTime, exists := notifier.fileModificationTimes[filePath]
-                notifier.modificationTimesMutex.RUnlock()
-                
-                if !exists || currentModificationTime.After(previousModificationTime) {
-                    changedFiles = append(changedFiles, filePath)
-                    
-                    notifier.modificationTimesMutex.Lock()
-                    notifier.fileModificationTimes[filePath] = currentModificationTime
-                    notifier.modificationTimesMutex.Unlock()
+        for {
+            select {
+            case <-ticker.C:
+                if notifier.scanAndDetectChanges(viewRenderer) {
+                    // Non-blocking send to trigger broadcast
+                    select {
+                    case notifier.reloadPending <- true:
+                    default:
+                    }
                 }
+            case <-notifier.stopPolling:
+                return
+            }
+        }
+    }()
+
+    // Start broadcast goroutine
+    go func() {
+        for {
+            select {
+            case <-notifier.reloadPending:
+                notifier.broadcastReload()
+            case <-notifier.stopPolling:
+                return
+            }
+        }
+    }()
+}
+
+func (notifier *FileChangeNotifier) scanFiles() {
+    notifier.mu.Lock()
+    defer notifier.mu.Unlock()
+    filepath.Walk(notifier.frontendDir, func(path string, info os.FileInfo, err error) error {
+        if err == nil && !info.IsDir() {
+            notifier.fileModTimes[path] = info.ModTime()
+        }
+        return nil
+    })
+}
+
+func (notifier *FileChangeNotifier) scanAndDetectChanges(viewRenderer ViewRendererReloader) bool {
+    notifier.mu.Lock()
+    defer notifier.mu.Unlock()
+
+    changed := false
+    templatesChanged := false
+    cssChanged := false
+
+    filepath.Walk(notifier.frontendDir, func(path string, info os.FileInfo, err error) error {
+        if err != nil {
+            return nil
+        }
+        if info.IsDir() {
+            return nil
+        }
+
+        lastModTime, exists := notifier.fileModTimes[path]
+        currentModTime := info.ModTime()
+
+        if !exists || currentModTime.After(lastModTime) {
+            log.Printf("Detected change in: %s", path)
+            notifier.fileModTimes[path] = currentModTime
+            changed = true
+            if strings.HasSuffix(path, ".html.go") {
+                templatesChanged = true
+            } else if strings.HasSuffix(path, ".css") {
+                cssChanged = true
             }
         }
         return nil
     })
-    
-    if err != nil {
-        log.Printf("Error checking for file changes: %v", err)
-        return
-    }
-    
-    if len(changedFiles) > 0 {
-        notifier.handleFileChanges(changedFiles, viewRenderer)
-    }
-}
 
-func (notifier *FileChangeNotifier) handleFileChanges(changedFiles []string, viewRenderer ViewRendererReloader) {
-    var hasTemplateChanges bool
-    var hasCSSChanges bool
-    
-    for _, filePath := range changedFiles {
-        log.Printf("Detected change in: %s", filePath)
-        
-        if strings.HasSuffix(filePath, ".html.go") {
-            hasTemplateChanges = true
-        } else if strings.HasSuffix(filePath, ".css") {
-            hasCSSChanges = true
-        }
-    }
-    
-    if hasTemplateChanges {
-        log.Printf("Reloading templates...")
+    if templatesChanged {
         viewRenderer.ReloadTemplates()
     }
-    
-    if hasCSSChanges {
-        log.Printf("Reloading concatenated CSS...")
+    if cssChanged {
         viewRenderer.ReloadConcatenatedCSS()
     }
-    
-    notifier.notifyBrowserClients("reload")
+
+    return changed
 }
 
-func (notifier *FileChangeNotifier) AddBrowserClient(clientChannel chan string) {
-    notifier.clientsMutex.Lock()
-    defer notifier.clientsMutex.Unlock()
-    notifier.clients[clientChannel] = true
-}
-
-func (notifier *FileChangeNotifier) RemoveBrowserClient(clientChannel chan string) {
-    notifier.clientsMutex.Lock()
-    defer notifier.clientsMutex.Unlock()
-    delete(notifier.clients, clientChannel)
-    close(clientChannel)
-}
-
-func (notifier *FileChangeNotifier) notifyBrowserClients(message string) {
-    notifier.clientsMutex.RLock()
-    defer notifier.clientsMutex.RUnlock()
-    
-    for clientChannel := range notifier.clients {
-        select {
-        case clientChannel <- message:
-        default:
-        }
+func (notifier *FileChangeNotifier) broadcastReload() {
+    notifier.mu.Lock()
+    defer notifier.mu.Unlock()
+    log.Println("Broadcasting reload to clients")
+    for client := range notifier.clients {
+        client <- "reload"
     }
 }
 
@@ -177,40 +139,37 @@ func (notifier *FileChangeNotifier) ServeServerSentEvents(responseWriter http.Re
     responseWriter.Header().Set("Content-Type", "text/event-stream")
     responseWriter.Header().Set("Cache-Control", "no-cache")
     responseWriter.Header().Set("Connection", "keep-alive")
-    responseWriter.Header().Set("Access-Control-Allow-Origin", "*")
-    
-    clientChannel := make(chan string, 10)
-    notifier.AddBrowserClient(clientChannel)
-    defer notifier.RemoveBrowserClient(clientChannel)
-    
-    flusher, canFlush := responseWriter.(http.Flusher)
-    if !canFlush {
-        http.Error(responseWriter, "Server-sent events not supported", http.StatusInternalServerError)
+
+    flusher, ok := responseWriter.(http.Flusher)
+    if !ok {
+        http.Error(responseWriter, "Streaming unsupported", http.StatusInternalServerError)
         return
     }
-    
-    fmt.Fprintf(responseWriter, "data: connected\n\n")
-    flusher.Flush()
-    
+
+    messageChan := make(chan string)
+
+    notifier.mu.Lock()
+    notifier.clients[messageChan] = true
+    notifier.mu.Unlock()
+
+    defer func() {
+        notifier.mu.Lock()
+        delete(notifier.clients, messageChan)
+        notifier.mu.Unlock()
+    }()
+
+    ctx := request.Context()
     for {
         select {
-        case message := <-clientChannel:
+        case message := <-messageChan:
             fmt.Fprintf(responseWriter, "data: %s\n\n", message)
             flusher.Flush()
-        case <-request.Context().Done():
+        case <-ctx.Done():
             return
         }
     }
 }
 
 func (notifier *FileChangeNotifier) Stop() {
-    notifier.isActive = false
-    
-    notifier.clientsMutex.Lock()
-    defer notifier.clientsMutex.Unlock()
-    
-    for clientChannel := range notifier.clients {
-        close(clientChannel)
-    }
-    notifier.clients = make(map[chan string]bool)
+    close(notifier.stopPolling)
 }
