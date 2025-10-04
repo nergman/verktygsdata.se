@@ -4,122 +4,66 @@ import (
     "flag"
     "fmt"
     "log"
+    "os"
+    "os/signal"
+    "syscall"
     "net/http"
-    "strings"
-    "time"
-
     "verktygsdata.se/internal/reloader"
+    "verktygsdata.se/internal/routes"
     "verktygsdata.se/internal/view"
 )
-
-var pageRenderer *view.ViewRenderer
-var fileChangeNotifier *reloader.FileChangeNotifier
 
 func main() {
     developmentMode := flag.Bool("dev", false, "Enable development mode with CSS source maps")
     enableLogging := flag.Bool("log", false, "Enable request logging")
+    port := flag.Int("port", 8080, "Port for the server to listen on")
     flag.Parse()
 
     loggingEnabled := *developmentMode || *enableLogging
 
-    pageRenderer = view.NewViewRenderer(*developmentMode)
+    pageRenderer := view.NewViewRenderer(*developmentMode)
 
+    var fileChangeNotifier *reloader.FileChangeNotifier
     if *developmentMode {
         fileChangeNotifier = reloader.NewFileChangeNotifier("frontend")
         fileChangeNotifier.StartWatching(pageRenderer)
         defer fileChangeNotifier.Stop()
     }
 
-    var handler http.Handler = http.DefaultServeMux
-    if loggingEnabled {
-        handler = requestLoggingMiddleware(handler)
-    }
+    router := routes.NewRouter(*developmentMode, loggingEnabled, pageRenderer, fileChangeNotifier)
 
-    setupRoutes(*developmentMode)
+    server := http.Server{
+		Addr:    fmt.Sprintf(":%d", *port),
+		Handler: router,
+	}
 
-    fmt.Println("Server starting on :8080")
-    if *developmentMode {
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
+
+	http.DefaultClient.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		// Copy cookies from the redirect to the new request
+		if len(via) >= 1 {
+			for _, cookie := range via[0].Cookies() {
+				req.AddCookie(cookie)
+			}
+		}
+		return nil
+	}
+
+	go func() {
+        
+		fmt.Printf("Server started at: %s\n", server.Addr)
+        if *developmentMode {
         fmt.Println("Development mode enabled - live reloading active")
-    }
-    if loggingEnabled {
-        fmt.Println("Request logging enabled")
-    }
-    log.Fatal(http.ListenAndServe(":8080", handler))
-}
-
-func requestLoggingMiddleware(next http.Handler) http.Handler {
-    return http.HandlerFunc(func(responseWriter http.ResponseWriter, request *http.Request) {
-        startTime := time.Now()
-
-        wrappedWriter := &responseWriterWrapper{
-            ResponseWriter: responseWriter,
-            statusCode:     http.StatusOK,
+        }
+        if loggingEnabled {
+            fmt.Println("Request logging enabled")
         }
 
-        next.ServeHTTP(wrappedWriter, request)
+        log.Fatal(server.ListenAndServe())
 
-        duration := time.Since(startTime)
-        log.Printf("%s %s %d %v %s",
-            request.Method,
-            request.URL.Path,
-            wrappedWriter.statusCode,
-            duration,
-            request.RemoteAddr,
-        )
-    })
-}
+	}()
 
-type responseWriterWrapper struct {
-    http.ResponseWriter
-    statusCode int
-}
-
-func (wrapper *responseWriterWrapper) WriteHeader(statusCode int) {
-    wrapper.statusCode = statusCode
-    wrapper.ResponseWriter.WriteHeader(statusCode)
-}
-
-// Flush implements the http.Flusher interface.
-func (wrapper *responseWriterWrapper) Flush() {
-    if flusher, ok := wrapper.ResponseWriter.(http.Flusher); ok {
-        flusher.Flush()
-    }
-}
-
-func setupRoutes(developmentMode bool) {
-    http.HandleFunc("/", homeHandler)
-    http.HandleFunc("/static/style.css", pageRenderer.ServeCSS)
-
-    if developmentMode {
-        http.HandleFunc("/static/style.css.map", pageRenderer.ServeSourceMap)
-        http.HandleFunc("/live-reload", fileChangeNotifier.ServeServerSentEvents)
-    }
-
-    for _, subsection := range pageRenderer.GetValidSubsections() {
-        if subsection != "home" {
-            path := "/" + subsection
-            http.HandleFunc(path, createSubsectionHandler(subsection))
-            http.HandleFunc(path+"/", redirectToWithoutSlash)
-        }
-    }
-}
-
-func createSubsectionHandler(subsection string) http.HandlerFunc {
-    return func(responseWriter http.ResponseWriter, request *http.Request) {
-        title := strings.Title(strings.ReplaceAll(subsection, "_", " "))
-        pageRenderer.RenderPageWithTemplate(responseWriter, subsection, title)
-    }
-}
-
-func redirectToWithoutSlash(responseWriter http.ResponseWriter, request *http.Request) {
-    targetPath := strings.TrimSuffix(request.URL.Path, "/")
-    http.Redirect(responseWriter, request, targetPath, http.StatusMovedPermanently)
-}
-
-func homeHandler(responseWriter http.ResponseWriter, request *http.Request) {
-    if request.URL.Path != "/" {
-        http.NotFound(responseWriter, request)
-        return
-    }
-    pageRenderer.RenderPageWithTemplate(responseWriter, "home", "Home")
+	<-stop
+	fmt.Println("\nShutting down gracefully...")
 }

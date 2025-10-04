@@ -80,6 +80,7 @@ h1, h3, p {
 }
 
 input[type="number"], input[type="text"] {
+    appearance: number;
     -moz-appearance: textfield;
 
     &::-webkit-outer-spin-button,
