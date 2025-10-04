@@ -10,7 +10,14 @@ NAME := site
 SRC := main.go $(wildcard internal/**/*.go)
 OUT := $(BUILD_DIR)/$(NAME)
 
-$(OUT): $(SRC) | $(BUILD_DIR)
+SQLC_DIR := internal/sqlc
+SQLC_TRG := $(SQLC_DIR)/db.go $(SQLC_DIR)/models.go $(SQLC_DIR)/queries.sql.go 
+SQLC_SRC := sqlc.json $(SQLC_DIR)/queries.sql $(SQLC_DIR)/schema.sql
+
+$(SQLC_TRG): $(SQLC_SRC)
+	sqlc generate
+
+$(OUT): $(SRC) $(SQLC_TRG) | $(BUILD_DIR)
 	go build -o $@ .
 
 $(BUILD_DIR):
@@ -19,7 +26,7 @@ $(BUILD_DIR):
 all: $(OUT)
 
 dev: $(OUT)
-	./$(OUT) -dev
+	./$(OUT) -dev -port 8080
 
 clean:
 	rm -rf $(BUILD_DIR)
