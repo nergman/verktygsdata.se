@@ -1,2 +1,3 @@
 build/
 notes.md
+internal/sqlc/*.go
