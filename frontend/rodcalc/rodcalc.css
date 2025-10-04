@@ -32,20 +32,12 @@
 
     }
 
-    .row {
-        display: flex;
-        flex-direction: row;
-        gap: var(--spacing-md);
-        width: 100%;
-
-        > * {
-            flex: 1;
-        }
-    }
+    
 
     .input-switch {
         display: grid;
         column-gap: var(--spacing-sm);
+        align-items: center;
         grid:
             "label label"
             "input switch" / 1fr auto;
@@ -57,50 +49,4 @@
     .cut-options {grid-area: cut-options;}
     .rod-options {grid-area: rod-options;}
     .extra-options {grid-area: extra-options;}
-    /*.button-group {grid-area: button-group;}*/
-    /*.result {grid-area: result;}*/
-
-    .check-switch { 
-        height: var(--input-height);
-        width:  var(--input-height);
-        border: 1px solid var(--border-color);
-        border-radius: var(--border-radius);
-        overflow: hidden;
-        display: flex;
-        flex-direction: column;
-
-        background-color: var(--background-dark);
-        
-        label {
-            width: 100%;
-            padding: 0;
-            background-color: transparent;
-            color: var(--text-color);
-            font-size: var(--font-size-sm);
-            font-weight: normal;
-            cursor: pointer;
-            transition: background-color 0.2s;
-            margin: 0;
-            border: none;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            flex: 1;
-            font-weight: bold;
-
-            &:hover {
-                background-color: rgba(255, 149, 0, 0.1);
-            }
-        }
-
-        input[type="checkbox"] {
-            display: none;
-
-            &:checked + label {
-                background-color: var(--primary-color);
-                color: var(--background-color);
-            }
-        }
-    }
 }
