@@ -7,7 +7,7 @@ default: all
 BUILD_DIR := build
 
 NAME := site
-SRC := main.go $(wildcard internal/**/*.go)
+SRC := main.go $(wildcard internal/**/*.go) $(wildcard routes/*.go) $(wildcard services/*.go)
 OUT := $(BUILD_DIR)/$(NAME)
 
 SQLC_DIR := internal/sqlc

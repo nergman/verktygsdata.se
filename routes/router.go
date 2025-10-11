@@ -6,7 +6,6 @@ import (
     "strings"
     "time"
 
-    "verktygsdata.se/internal/handlers"
     "verktygsdata.se/internal/reloader"
     "verktygsdata.se/internal/view"
 )
@@ -75,7 +74,7 @@ func setupRoutes(
     pageRenderer *view.ViewRenderer,
     fileChangeNotifier *reloader.FileChangeNotifier,
 ) {
-    mux.HandleFunc("/", handlers.HomeHandler(pageRenderer))
+    mux.HandleFunc("/", HomeHandler(pageRenderer))
     mux.HandleFunc("/static/style.css", pageRenderer.ServeCSS)
 
     if developmentMode {
@@ -86,7 +85,7 @@ func setupRoutes(
     calculatorPages := []string{"millspeed", "rodcalc", "turningtime"}
     for _, page := range calculatorPages {
         path := "/" + page
-        mux.HandleFunc(path, handlers.CalculatorHandler(page, pageRenderer))
+        mux.HandleFunc(path, CalculatorHandler(page, pageRenderer))
         mux.HandleFunc(path+"/", redirectToWithoutSlash)
     }
 }
