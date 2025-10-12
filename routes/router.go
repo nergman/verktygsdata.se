@@ -6,20 +6,18 @@ import (
     "strings"
     "time"
 
-    "verktygsdata.se/internal/reloader"
-    "verktygsdata.se/internal/view"
+    "verktygsdata.se/services"
 )
 
 // NewRouter creates and configures a new router.
 func NewRouter(
     developmentMode bool,
     loggingEnabled bool,
-    pageRenderer *view.ViewRenderer,
-    fileChangeNotifier *reloader.FileChangeNotifier,
+    fes *services.FrontendService,
 ) http.Handler {
     mux := http.NewServeMux()
 
-    setupRoutes(mux, developmentMode, pageRenderer, fileChangeNotifier)
+    setupRoutes(mux, developmentMode, fes)
 
     var handler http.Handler = mux
     if loggingEnabled {
@@ -71,21 +69,22 @@ func requestLoggingMiddleware(next http.Handler) http.Handler {
 func setupRoutes(
     mux *http.ServeMux,
     developmentMode bool,
-    pageRenderer *view.ViewRenderer,
-    fileChangeNotifier *reloader.FileChangeNotifier,
+    fes *services.FrontendService,
 ) {
-    mux.HandleFunc("/", HomeHandler(pageRenderer))
-    mux.HandleFunc("/static/style.css", pageRenderer.ServeCSS)
+    mux.HandleFunc("/", HomeHandler(fes))
+    mux.HandleFunc("/static/style.css", fes.ServeCSS)
+
+    mux.HandleFunc("/users", UsersHandler(fes))
 
     if developmentMode {
-        mux.HandleFunc("/static/style.css.map", pageRenderer.ServeSourceMap)
-        mux.HandleFunc("/live-reload", fileChangeNotifier.ServeServerSentEvents)
+        mux.HandleFunc("/static/style.css.map", fes.ServeSourceMap)
+        mux.HandleFunc("/live-reload", fes.FileWatcher.ServeServerSentEvents)
     }
 
     calculatorPages := []string{"millspeed", "rodcalc", "turningtime"}
     for _, page := range calculatorPages {
         path := "/" + page
-        mux.HandleFunc(path, CalculatorHandler(page, pageRenderer))
+        mux.HandleFunc(path, CalculatorHandler(page, fes))
         mux.HandleFunc(path+"/", redirectToWithoutSlash)
     }
 }

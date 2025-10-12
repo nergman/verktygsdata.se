@@ -3,16 +3,16 @@ package routes
 import (
     "net/http"
 
-    "verktygsdata.se/internal/view"
+    "verktygsdata.se/services"
 )
 
 // HomeHandler creates a handler for the home page.
-func HomeHandler(pageRenderer *view.ViewRenderer) http.HandlerFunc {
+func HomeHandler(fes *services.FrontendService) http.HandlerFunc {
     return func(w http.ResponseWriter, r *http.Request) {
         if r.URL.Path != "/" {
             http.NotFound(w, r)
             return
         }
-        pageRenderer.RenderPageWithTemplate(w, "home", "Home")
+        fes.RenderPageWithTemplate(w, "home", "Home")
     }
 }

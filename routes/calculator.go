@@ -4,13 +4,13 @@ import (
     "net/http"
     "strings"
 
-    "verktygsdata.se/internal/view"
+    "verktygsdata.se/services"
 )
 
 // CalculatorHandler creates a handler for a calculator page.
-func CalculatorHandler(subsection string, pageRenderer *view.ViewRenderer) http.HandlerFunc {
+func CalculatorHandler(subsection string, fes *services.FrontendService) http.HandlerFunc {
     return func(w http.ResponseWriter, r *http.Request) {
         title := strings.Title(strings.ReplaceAll(subsection, "_", " "))
-        pageRenderer.RenderPageWithTemplate(w, subsection, title)
+        fes.RenderPageWithTemplate(w, subsection, title)
     }
 }

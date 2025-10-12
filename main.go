@@ -8,8 +8,6 @@ import (
     "os"
     "os/signal"
     "syscall"
-    "verktygsdata.se/internal/reloader"
-    "verktygsdata.se/internal/view"
     "verktygsdata.se/routes"
     "verktygsdata.se/services"
 )
@@ -23,27 +21,23 @@ func main() {
 
     loggingEnabled := *developmentMode || *enableLogging
 
-    s, err := services.NewServices(services.WithSqlite("database.db"))
+    s, err := services.NewServices(
+        services.WithSqlite("database.db"),
+        services.WithUser("pepper", "hmac"),
+        services.WithFrontend(*developmentMode),
+    )
     if err != nil {
         panic(err)
     }
 
     defer s.Close()
 
-    pageRenderer := view.NewViewRenderer(*developmentMode)
-
-    var fileChangeNotifier *reloader.FileChangeNotifier
-
     if *developmentMode {
-        fileChangeNotifier = reloader.NewFileChangeNotifier("frontend")
-        fileChangeNotifier.StartWatching(pageRenderer)
-
+        s.Frontend.EnableHotReload()
         s.AutoMigrate()
-
-        defer fileChangeNotifier.Stop()
     }
 
-    router := routes.NewRouter(*developmentMode, loggingEnabled, pageRenderer, fileChangeNotifier)
+    router := routes.NewRouter(*developmentMode, loggingEnabled, s.Frontend)
 
     server := http.Server{
         Addr:    fmt.Sprintf(":%d", *port),

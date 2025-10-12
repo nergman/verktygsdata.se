@@ -12,8 +12,10 @@ import (
 type ServicesConfig func(*Services) error
 
 type Services struct {
-	db      *sql.DB
-	queries *sqlc.Queries
+	db       *sql.DB
+	queries  *sqlc.Queries
+	User     UserService
+	Frontend *FrontendService
 }
 
 func NewServices(cfgs ...ServicesConfig) (*Services, error) {
@@ -25,6 +27,20 @@ func NewServices(cfgs ...ServicesConfig) (*Services, error) {
 		}
 	}
 	return &s, nil
+}
+
+func WithFrontend(developmentMode bool) ServicesConfig {
+	return func(s *Services) error {
+		s.Frontend = NewFrontendService(developmentMode)
+		return nil
+	}
+}
+
+func WithUser(pepper, hmacKey string) ServicesConfig {
+	return func(s *Services) error {
+		s.User = NewUserService(s.queries, pepper, hmacKey)
+		return nil
+	}
 }
 
 func WithSqlite(dbFile string) ServicesConfig {
@@ -44,6 +60,12 @@ func WithSqlite(dbFile string) ServicesConfig {
 }
 
 func (s *Services) Close() error {
+
+	if s.Frontend.FileWatcher != nil {
+		fmt.Println("stopping filewatcher")
+		s.Frontend.FileWatcher.Stop()
+	}
+
 	fmt.Println("Closing database connection...")
 	return s.db.Close()
 }

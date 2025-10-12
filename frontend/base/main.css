@@ -62,6 +62,31 @@ body {
         grid-area: nav;
         padding: 0 .5em;
         font-weight: bold;
+
+
+        > details {
+            summary {
+               display: flex;
+               justify-content: space-between;
+           }
+
+           section {
+               display: flex;
+               justify-content: space-between;
+               padding: var(--spacing-sm) 0;
+           }
+
+           form {
+               display: flex;
+               gap: var(--spacing-sm);
+               flex-direction: column;
+
+               input[type=string], input[type=password] {
+                   width: 12ch;
+               }
+           }
+        }
+            
     }
     > main {
         grid-area: main; 
@@ -302,4 +327,8 @@ input[type="number"], input[type="text"] {
     &._error {
         color: #ff6b6b;
     }
+}
+
+._hidden {
+    display: none;
 }
